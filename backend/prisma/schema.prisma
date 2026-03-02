@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Search {
+  id            String         @id @default(cuid())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  // Telegram groups (up to 10)
+  groups        String[]
+
+  // Keywords: AND logic; comma inside chip = OR
+  keywords      String[]
+
+  // Words to exclude
+  blacklist     String[]
+
+  // Date range for one-time search
+  dateFrom      DateTime?
+  dateTo        DateTime?
+
+  // Ongoing monitoring
+  isMonitoring  Boolean        @default(false)
+  monitorStatus MonitorStatus  @default(IDLE)
+
+  // Forward results to this Telegram chat
+  forwardTo     String?
+
+  results       SearchResult[]
+
+  @@map("searches")
+}
+
+model SearchResult {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+
+  searchId      String
+  search        Search   @relation(fields: [searchId], references: [id], onDelete: Cascade)
+
+  messageId     Int
+  groupUsername String
+  groupTitle    String?
+  senderName    String?
+  text          String?
+  price         String?
+  photoUrls     String[]
+  messageUrl    String
+  postedAt      DateTime
+
+  @@unique([searchId, groupUsername, messageId])
+  @@map("search_results")
+}
+
+enum MonitorStatus {
+  IDLE
+  RUNNING
+  PAUSED
+  ERROR
+}
